@@ -14,3 +14,9 @@ public class TaskResponseDto
     public DateTime UpdatedAt { get; set; }
     public List<string> Tags { get; set; } = new();
 }
+
+public class TokenResponse
+{
+    public string Token { get; set; }
+}
+

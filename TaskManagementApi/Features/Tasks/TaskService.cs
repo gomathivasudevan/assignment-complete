@@ -37,26 +37,52 @@ public class TaskService : ITaskService
 
     public Task<TaskItem?> GetTaskByIdAsync(Guid id)
     {
-        throw new NotImplementedException("Implement single-task retrieval logic as part of the challenge.");
+        return _taskRepository.GetTaskByIdAsync(id);
     }
 
-    public Task<TaskItem> CreateTaskAsync(TaskItem task)
+    public async Task<TaskItem> CreateTaskAsync(TaskItem task)
     {
-        throw new NotImplementedException("Implement task creation logic as part of the challenge.");
+        if (task.DueDate < DateTime.Today)
+            throw new ArgumentException("Due date cannot be in the past.");
+        return await _taskRepository.CreateTaskAsync(task);
     }
 
-    public Task<TaskItem?> UpdateTaskAsync(Guid id, TaskItem task)
+    public async Task<TaskItem?> UpdateTaskAsync(Guid id, TaskItem task)
     {
-        throw new NotImplementedException("Implement task update logic as part of the challenge.");
+        var existingTask = await _taskRepository.GetTaskByIdAsync(id);
+
+        if (existingTask == null)
+            return null;
+
+        existingTask.Title = task.Title;
+        existingTask.Description = task.Description;
+        existingTask.Priority = task.Priority;
+        existingTask.Status = task.Status;
+        existingTask.DueDate = task.DueDate;
+        existingTask.Tags = task.Tags;
+        existingTask.UpdatedAt = DateTime.Now;
+
+        return await _taskRepository.UpdateTaskAsync(existingTask);
     }
 
-    public Task<bool> DeleteTaskAsync(Guid id)
+    public async Task<bool> DeleteTaskAsync(Guid id)
     {
-        throw new NotImplementedException("Implement task deletion logic as part of the challenge.");
+        return await _taskRepository.DeleteTaskAsync(id);
     }
 
-    public Task<TaskItem?> UpdateTaskStatusAsync(Guid id, TaskItemStatus status)
+    public async Task<TaskItem?> UpdateTaskStatusAsync(Guid id, TaskItemStatus status)
     {
-        throw new NotImplementedException("Implement task status updates as part of the challenge.");
+        var existingTask = await _taskRepository.GetTaskByIdAsync(id);
+        if (existingTask == null)
+            return null;
+
+        existingTask.Status = status;
+        existingTask.UpdatedAt = DateTime.Now;
+        return await _taskRepository.UpdateTaskAsync(existingTask);
+    }
+    
+    public async Task<IEnumerable<TaskItem>> GetTasksByTagAsync(string tag)
+    {
+        return await _taskRepository.GetTasksByTagAsync(tag);
     }
 }

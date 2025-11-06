@@ -50,7 +50,31 @@ public class TaskServiceTests
         Assert.Equal(TaskPriority.High, task.Priority);
     }
 
-    [Fact(Skip = "TODO: Implement TaskService.CreateTaskAsync to enable this test.")]
+    [Fact]
+    public async Task GetTaskByIdAsync_WhenTaskExists_ReturnsTask()
+    {
+        // Arrange
+        var now = DateTime.UtcNow;
+        var task = new TaskItem
+        {
+            Id = Guid.NewGuid(),
+            Title = "Get Task",
+            CreatedAt = now.AddDays(-1),
+            UpdatedAt = now.AddDays(-1),
+            Priority = TaskPriority.High
+        };
+        _repository.Seed(task);
+
+        // Act
+        var result = await _sut.GetTaskByIdAsync(task.Id);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(task.Id, result.Id);
+        Assert.Equal("Get Task", result.Title);
+    }
+
+    [Fact]
     public async Task CreateTaskAsync_WithPastDueDate_ThrowsArgumentException()
     {
         // Arrange
@@ -61,9 +85,24 @@ public class TaskServiceTests
 
         // Assert
         await Assert.ThrowsAsync<ArgumentException>(action);
+    
     }
 
-    [Fact(Skip = "TODO: Implement TaskService.UpdateTaskAsync to enable this test.")]
+    [Fact]
+    public async Task CreateTaskAsync_ReturnsCreatedTask()
+    {
+        // Arrange
+        var task = new TaskItem { Id = Guid.NewGuid(), Title = "Past Due", DueDate = DateTime.UtcNow};
+
+        // Act
+        var result = await _sut.CreateTaskAsync(task);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(task.Id, result.Id);
+    }
+
+    [Fact]
     public async Task UpdateTaskAsync_WhenTaskExists_ReturnsUpdatedTask()
     {
         // Arrange
@@ -99,7 +138,7 @@ public class TaskServiceTests
         Assert.True(updated.UpdatedAt >= original.UpdatedAt);
     }
 
-    [Fact(Skip = "TODO: Implement TaskService.UpdateTaskStatusAsync to enable this test.")]
+    [Fact]
     public async Task UpdateTaskStatusAsync_WhenTaskMissing_ReturnsNull()
     {
         // Act
@@ -107,6 +146,68 @@ public class TaskServiceTests
 
         // Assert
         Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task UpdateTaskStatusAsync_WhenTaskExist_ReturnsSuccess()
+    {
+        // Arrange
+        var original = await _sut.CreateTaskAsync(
+            new TaskItem
+            {
+                Title = "Original",
+                Description = "First",
+                Priority = TaskPriority.Low,
+                Status = TaskItemStatus.Pending,
+                Tags = new List<string> { "initial" }
+            }
+        );
+
+        // Act
+        var result = await _sut.UpdateTaskStatusAsync(original.Id, TaskItemStatus.InProgress);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(result.Status, TaskItemStatus.InProgress);
+    }
+
+    [Fact]
+    public async Task DeleteTaskAsync_WhenTaskExists_ReturnsSuccess()
+    {
+        // Arrange
+        var now = DateTime.UtcNow;
+        var tasks = new[]
+        {
+            new TaskItem
+                {
+                    Id = Guid.NewGuid(),
+                    Title = "Old Completed",
+                    Status = TaskItemStatus.Completed,
+                    Priority = TaskPriority.High,
+                    DueDate = now.AddDays(1),
+                    CreatedAt = now.AddDays(-5),
+                    UpdatedAt = now.AddDays(-5),
+                    Tags = new List<string> { "ops" }
+                },
+                new TaskItem
+                {
+                    Id = Guid.NewGuid(),
+                    Title = "Pending",
+                    Status = TaskItemStatus.Pending,
+                    Priority = TaskPriority.Low,
+                    DueDate = now.AddDays(5),
+                    CreatedAt = now.AddDays(-3),
+                    UpdatedAt = now.AddDays(-3),
+                    Tags = new List<string> { "dev" }
+                }
+        };
+        _repository.Seed(tasks);
+
+        //Act
+        var result = await _sut.DeleteTaskAsync(tasks[0].Id);
+
+        //Assert
+        Assert.True(result);
     }
 
     private sealed class InMemoryTaskRepository : ITaskRepository
@@ -178,6 +279,13 @@ public class TaskServiceTests
 
             _store[task.Id] = Clone(task);
             return Task.FromResult<TaskItem?>(Clone(task));
+        }
+
+        public Task<IEnumerable<TaskItem>> GetTasksByTagAsync(string tag)
+        {
+            var query = _store.Values.AsEnumerable();
+            query = query.Where(a => a.Tags.Any(x => x.ToLower() == tag.ToLower()));
+            return Task.FromResult(query);
         }
 
         private static TaskItem Clone(TaskItem task)

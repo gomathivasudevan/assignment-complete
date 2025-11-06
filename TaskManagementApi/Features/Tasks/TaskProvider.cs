@@ -63,29 +63,58 @@ public class TaskProvider
         };
     }
 
-    public Task<TaskResponseDto?> GetTaskAsync(Guid id)
+    public async Task<TaskResponseDto?> GetTaskAsync(Guid id)
     {
-        throw new NotImplementedException("Implement retrieval of a single task as part of the challenge.");
+        var result = await _taskService.GetTaskByIdAsync(id);
+
+        if (result != null)
+            return MapToDto(result);
+        else
+            return null;
     }
 
-    public Task<TaskResponseDto> CreateTaskAsync(CreateTaskDto createTaskDto)
+    public async Task<TaskResponseDto> CreateTaskAsync(CreateTaskDto createTaskDto)
     {
-        throw new NotImplementedException("Implement task creation as part of the challenge.");
+        var taskItem = MapToEntity(createTaskDto);
+        var result = await _taskService.CreateTaskAsync(taskItem);
+
+        return MapToDto(result);
     }
 
-    public Task<TaskResponseDto?> UpdateTaskAsync(Guid id, UpdateTaskDto updateTaskDto)
+    public async Task<TaskResponseDto?> UpdateTaskAsync(Guid id, UpdateTaskDto updateTaskDto)
     {
-        throw new NotImplementedException("Implement task updates as part of the challenge.");
+        var updatetaskItem = MapToEntity(updateTaskDto);
+        var result = await _taskService.UpdateTaskAsync(id, updatetaskItem);
+
+        if (result != null)
+            return MapToDto(result);
+        else
+            return null;
     }
 
-    public Task<bool> DeleteTaskAsync(Guid id)
+    public async Task<bool> DeleteTaskAsync(Guid id)
     {
-        throw new NotImplementedException("Implement task deletion as part of the challenge.");
+        return await _taskService.DeleteTaskAsync(id);
     }
 
-    public Task<TaskResponseDto?> UpdateTaskStatusAsync(Guid id, UpdateTaskStatusDto updateTaskStatusDto)
+    public async Task<TaskResponseDto?> UpdateTaskStatusAsync(Guid id, UpdateTaskStatusDto updateTaskStatusDto)
     {
-        throw new NotImplementedException("Implement status updates as part of the challenge.");
+        var result = await _taskService.UpdateTaskStatusAsync(id, updateTaskStatusDto.Status);
+
+        if (result != null)
+            return MapToDto(result);
+        else
+            return null;
+    }
+    
+    public async Task<IEnumerable<TaskResponseDto?>> GetTasksByTagAsync(string tag)
+    {
+        var result = await _taskService.GetTasksByTagAsync(tag);
+
+        if (result != null)
+            return result.Select(MapToDto).ToList();
+        else
+            return null;
     }
 
     private static TaskResponseDto MapToDto(TaskItem task)

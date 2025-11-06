@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using TaskManagementApi.Features.Tasks.DTOs;
@@ -22,6 +23,17 @@ public class TaskApiIntegrationTests : IClassFixture<WebApplicationFactory<Progr
         var client = _factory
             .WithWebHostBuilder(builder => builder.UseEnvironment("Development"))
             .CreateClient();
+
+        var loginResponse = await client.PostAsJsonAsync("/api/tasks/login", new
+        {
+            username = "testuser",
+            password = "testpass"
+        });
+
+        loginResponse.EnsureSuccessStatusCode();
+
+        var tokenResponse = await loginResponse.Content.ReadFromJsonAsync<TokenResponse>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenResponse.Token);
 
         var result = await client.GetFromJsonAsync<PagedResponse<TaskResponseDto>>("/api/tasks");
 

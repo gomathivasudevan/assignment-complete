@@ -11,6 +11,14 @@ public class FutureDateAttribute : ValidationAttribute
     protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
     {
         // TODO: Enforce that provided dates are not in the past.
+
+        if(value is DateTime dateValue)
+        {
+            if(dateValue.Date < DateTime.Today)
+            {
+                return new ValidationResult(ErrorMessage ?? "Date must be future date.");
+            }
+        }
         return ValidationResult.Success;
     }
 }

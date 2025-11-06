@@ -72,23 +72,40 @@ public class TaskRepository : ITaskRepository
         return (items, totalRecords);
     }
 
-    public Task<TaskItem?> GetTaskByIdAsync(Guid id)
+    public async Task<TaskItem?> GetTaskByIdAsync(Guid id)
     {
-        throw new NotImplementedException("Implement single-task persistence lookup as part of the challenge.");
+        return _context.Tasks.FirstOrDefault(a => a.Id == id);
     }
 
-    public Task<TaskItem> CreateTaskAsync(TaskItem task)
+    public async Task<TaskItem> CreateTaskAsync(TaskItem task)
     {
-        throw new NotImplementedException("Implement task persistence for creation as part of the challenge.");
+        _context.Tasks.Add(task);
+        await _context.SaveChangesAsync();
+        return task;
     }
 
-    public Task<TaskItem?> UpdateTaskAsync(TaskItem task)
+    public async Task<TaskItem?> UpdateTaskAsync(TaskItem task)
     {
-        throw new NotImplementedException("Implement task persistence for updates as part of the challenge.");
+        _context.Tasks.Update(task);
+        await _context.SaveChangesAsync();
+        return task;
     }
 
-    public Task<bool> DeleteTaskAsync(Guid id)
+    public async Task<bool> DeleteTaskAsync(Guid id)
     {
-        throw new NotImplementedException("Implement task deletion persistence as part of the challenge.");
+        var task = await _context.Tasks.FirstOrDefaultAsync(a => a.Id == id);
+        if (task == null)
+            return false;
+
+        _context.Tasks.Remove(task);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    //Enhancing the repositoy layer for persistance suport
+    public async Task<IEnumerable<TaskItem>> GetTasksByTagAsync(string tag)
+    {
+        var query = _context.Tasks.AsNoTracking().AsEnumerable();
+        return query.Where(a => a.Tags.Any(x => x.ToLower() == tag.ToLower()));
     }
 }

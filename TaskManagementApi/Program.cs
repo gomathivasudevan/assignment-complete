@@ -1,8 +1,14 @@
 using Microsoft.EntityFrameworkCore;
+using System.Text;
+using Microsoft.OpenApi.Models;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using TaskManagementApi.Features.Tasks;
 using TaskManagementApi.Features.Tasks.Models;
 using TaskManagementApi.Shared.Database;
 using TaskManagementApi.Shared.Middleware;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,7 +16,34 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.ApiKey,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Enter 'Bearer' followed by your token"
+    });
+
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
+
 
 // Configure Entity Framework with In-Memory Database
 builder.Services.AddDbContext<TaskManagementContext>(options => options.UseInMemoryDatabase("TaskManagementDb"));
@@ -21,6 +54,37 @@ builder.Services.AddScoped<ITaskService, TaskService>();
 builder.Services.AddScoped<TaskProvider>();
 
 // TODO: Add any additional services needed
+//Adding rate limiting services
+builder.Services.AddRateLimiter(options =>
+{
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        RateLimitPartition.GetFixedWindowLimiter("global", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromSeconds(10),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 2
+        }));
+
+    options.RejectionStatusCode = 429;
+});
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = "TaskManagementApi",
+            ValidAudience = "TaskManagementApi",
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("use_this_key_to_authenticate_app")),
+        };
+    });
+
+builder.Services.AddAuthorization();
 
 // Configure CORS if needed
 builder.Services.AddCors(options =>
@@ -91,13 +155,14 @@ app.UseHttpsRedirection();
 app.UseCors();
 
 // TODO: Add authentication middleware when implementing authentication
-// app.UseAuthentication();
+app.UseAuthentication();
 app.UseAuthorization();
 
 // TODO: Add rate limiting middleware when implementing rate limiting
-// app.UseRateLimiter();
+app.UseRateLimiter();
 
 app.MapControllers();
+app.UseRateLimiter();
 
 app.Run();
 

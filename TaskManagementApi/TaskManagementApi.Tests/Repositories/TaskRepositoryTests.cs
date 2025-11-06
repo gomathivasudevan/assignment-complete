@@ -88,7 +88,7 @@ public class TaskRepositoryTests
         );
     }
 
-    [Fact(Skip = "TODO: Implement TaskRepository.DeleteTaskAsync to enable this test.")]
+    [Fact]
     public async Task DeleteTaskAsync_RemovesExistingEntity()
     {
         // Arrange
@@ -116,5 +116,108 @@ public class TaskRepositoryTests
         // Assert
         Assert.True(deleted);
         Assert.Empty(context.Tasks);
+    }
+
+    [Fact]
+    public async Task UpdateTaskAsync_UpdateExistingEntity()
+    {
+        // Arrange
+        var options = new DbContextOptionsBuilder<TaskManagementContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+
+        await using var context = new TaskManagementContext(options);
+        var repository = new TaskRepository(context);
+
+        var task = new TaskItem
+        {
+            Id = Guid.NewGuid(),
+            Title = "Original Title",
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        context.Tasks.Add(task);
+        await context.SaveChangesAsync();
+
+        //updating the task
+        task.Title = "Updated Title";
+        task.UpdatedAt = DateTime.UtcNow;
+
+        // Act
+        var updated = await repository.UpdateTaskAsync(task);
+
+        // Assert
+        Assert.NotNull(updated);
+        Assert.Equal("Updated Title", updated.Title);
+    }
+
+    [Fact]
+    public async Task GetTaskByIdAsync_AddEntity()
+    {
+        // Arrange
+        var options = new DbContextOptionsBuilder<TaskManagementContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+
+        await using var context = new TaskManagementContext(options);
+        var repository = new TaskRepository(context);
+        var now = DateTime.UtcNow;
+
+        var task = new TaskItem
+        {
+            Id = Guid.NewGuid(),
+            Title = "Adding new Entity",
+            Status = TaskItemStatus.InProgress,
+            Priority = TaskPriority.High,
+            DueDate = now.AddDays(1),
+            CreatedAt = now,
+            UpdatedAt = now,
+            Tags = new List<string> { "new" }
+        };
+
+        //Act
+        var result = await repository.CreateTaskAsync(task);
+
+        //Assert
+        Assert.NotNull(result);
+        Assert.Equal(task.Id, result.Id);
+        Assert.Equal("Adding new Entity", result?.Title);
+    }
+
+    [Fact]
+    public async Task GetTaskByIdAsync_GetSpecificEntity()
+    {
+        // Arrange
+        var options = new DbContextOptionsBuilder<TaskManagementContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+
+        await using var context = new TaskManagementContext(options);
+        var repository = new TaskRepository(context);
+        var now = DateTime.UtcNow;
+
+        var task = new TaskItem
+        {
+            Id = Guid.NewGuid(),
+            Title = "Get By Id",
+            Status = TaskItemStatus.InProgress,
+            Priority = TaskPriority.High,
+            DueDate = now.AddDays(1),
+            CreatedAt = now.AddDays(-5),
+            UpdatedAt = now.AddDays(-5),
+            Tags = new List<string> { "new" }
+        };
+
+        context.Tasks.Add(task);
+        await context.SaveChangesAsync();
+
+        //Act
+        var result = await repository.GetTaskByIdAsync(task.Id);
+
+        //Assert
+        Assert.NotNull(result);
+        Assert.Equal(task.Id, result.Id);
+        Assert.Equal("Get By Id", result.Title);
     }
 }

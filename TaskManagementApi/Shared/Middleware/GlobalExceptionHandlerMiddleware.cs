@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace TaskManagementApi.Shared.Middleware;
 
 public class GlobalExceptionHandlerMiddleware
@@ -29,8 +31,29 @@ public class GlobalExceptionHandlerMiddleware
 
         // TODO: Map exception types to status codes and return a structured JSON payload.
         context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-        context.Response.ContentType = "text/plain";
+        context.Response.ContentType = "application/json";
 
-        return context.Response.WriteAsync("An unexpected error occurred.");
+        int statusCode = StatusCodes.Status500InternalServerError;
+        string message = "Something went wrong. Please contact system administration.";
+        if (exception is ArgumentException)
+        {
+            statusCode = StatusCodes.Status400BadRequest;
+            message = "Input is not valid";
+        }
+
+        if (exception is KeyNotFoundException)
+        {
+            statusCode = StatusCodes.Status404NotFound;
+            message = "Task not Found.";
+        }
+
+        context.Response.StatusCode = statusCode;
+        var error = new
+        {
+            StatusCode = statusCode,
+            Message = message,
+            Error = exception.Message,
+        };
+        return context.Response.WriteAsync(JsonSerializer.Serialize(error));
     }
 }

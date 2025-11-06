@@ -25,4 +25,5 @@ public interface ITaskRepository
     Task<TaskItem?> UpdateTaskAsync(TaskItem task);
 
     Task<bool> DeleteTaskAsync(Guid id);
+    Task<IEnumerable<TaskItem>> GetTasksByTagAsync(string tag);
 }

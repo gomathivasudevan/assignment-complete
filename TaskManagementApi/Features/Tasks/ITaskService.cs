@@ -27,4 +27,5 @@ public interface ITaskService
     Task<bool> DeleteTaskAsync(Guid id);
 
     Task<TaskItem?> UpdateTaskStatusAsync(Guid id, TaskItemStatus status);
+    Task<IEnumerable<TaskItem>>GetTasksByTagAsync(string tag);
 }
